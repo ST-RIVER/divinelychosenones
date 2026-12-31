@@ -127,6 +127,7 @@
         currentDay: s.current_day || 1,
         unlockedWeeks: Array.isArray(s.unlocked_weeks) ? s.unlocked_weeks : [],
         tarotOpen: Boolean(s.tarot_open),
+        meditationsOpen: Boolean(s.meditations_open),
         memberPasscode: s.member_passcode || "",
         hostPasscode: s.host_passcode || ""
       };
@@ -624,6 +625,13 @@
         </section>
       `}
 
+      ${!db.settings.meditationsOpen ? `
+        <section class="card card-sage" style="text-align:center;padding:28px 18px;">
+          <div style="font-size:28px;margin-bottom:6px;">♪</div>
+          <h3 style="font-size:1.3rem;margin-bottom:4px;">${esc(t("medClosedTitle"))}</h3>
+          <p style="margin:0;font-size:13.5px;color:var(--ink-soft);">${esc(t("medClosedDesc"))}</p>
+        </section>
+      ` : `
       <section class="card card-sage">
         <div class="between" style="margin-bottom:4px;">
           <span class="badge badge-sage">${esc(t("dailyMedTitle"))}</span>
@@ -647,6 +655,7 @@
         </div>
         ${unlocked && m ? `<button id="toggle-med-btn" class="btn ${entry.med ? "btn-done" : "btn-primary"} btn-lg">${entry.med ? `✓ ${t("medDone")}` : `✓ ${t("markMedDone")}`}</button>` : ""}
       </section>
+      `}
     `;
 
     root.querySelectorAll("[data-wk]").forEach((b) => b.addEventListener("click", () => { state.selectedWeek = Number(b.dataset.wk); state.selectedDay = (state.selectedWeek - 1) * 7 + 1; renderToday(root); }));
@@ -696,6 +705,17 @@
 
   // ====== VIEW 2: MEDITATIONS ======
   function renderMedLibrary(root) {
+    if (!db.settings.meditationsOpen) {
+      root.innerHTML = `
+        <div style="margin-bottom:14px;"><h1 style="font-size:1.95rem;">${esc(t("medPageTitle"))}</h1></div>
+        <section class="card card-sage" style="text-align:center;padding:38px 20px;">
+          <div style="font-size:34px;margin-bottom:8px;">🔒</div>
+          <h2 style="font-size:1.5rem;margin-bottom:6px;">${esc(t("medClosedTitle"))}</h2>
+          <p style="margin:0;color:var(--ink-soft);font-size:14px;">${esc(t("medClosedDesc"))}</p>
+        </section>
+      `;
+      return;
+    }
     root.innerHTML = `
       <div style="margin-bottom:14px;">
         <p class="eyebrow">Ho'oponopono</p>
@@ -970,6 +990,10 @@
             const open = isWeekOpen(w);
             return `<div class="week-switch-row"><div><strong>${t("week")} ${w}</strong><div style="font-size:12px;color:var(--ink-muted);">${t("day")} ${(w - 1) * 7 + 1} – ${w * 7}</div></div><button class="switch-btn ${open ? "on" : ""}" data-toggle-wk="${w}">${open ? `✓ ${t("unlocked")}` : `🔒 ${t("locked")}`}</button></div>`;
           }).join("")}
+          <div class="week-switch-row" style="background:var(--sage-bg);border-color:var(--sage-border);">
+            <div><strong>♪ ${esc(t("navMed"))}</strong><div style="font-size:12px;color:var(--ink-muted);">${lang === "ml" ? "ധ്യാനങ്ങൾ തയ്യാറാകുമ്പോൾ തുറക്കുക" : "Open when meditations are ready"}</div></div>
+            <button class="switch-btn ${db.settings.meditationsOpen ? "on" : ""}" id="toggle-med-open">${db.settings.meditationsOpen ? `✓ ${t("unlocked")}` : `🔒 ${t("locked")}`}</button>
+          </div>
           <div class="week-switch-row" style="background:var(--gold-bg);border-color:var(--gold-border);">
             <div><strong>✦ ${esc(t("navTarot"))}</strong><div style="font-size:12px;color:var(--ink-muted);">${lang === "ml" ? "ടാരോട്ട് വിഭാഗം തുറക്കാനും അടയ്ക്കാനും" : "Show or hide Tarot for all members"}</div></div>
             <button class="switch-btn ${db.settings.tarotOpen ? "on" : ""}" id="toggle-tarot-open">${db.settings.tarotOpen ? `✓ ${t("unlocked")}` : `🔒 ${t("locked")}`}</button>
@@ -991,6 +1015,12 @@
       toast(`${t("week")} ${w}: ${isWeekOpen(w) ? t("unlocked") : t("locked")}`);
       renderHost(document.getElementById("view-container"));
     }));
+    document.getElementById("toggle-med-open").addEventListener("click", async () => {
+      db.settings.meditationsOpen = !db.settings.meditationsOpen;
+      await sb.from("dco_settings").update({ meditations_open: db.settings.meditationsOpen, updated_at: new Date().toISOString() }).eq("id", 1);
+      toast(db.settings.meditationsOpen ? "Meditations opened live ✓" : "Meditations closed live 🔒");
+      renderHostWeeks(body);
+    });
     document.getElementById("toggle-tarot-open").addEventListener("click", async () => {
       db.settings.tarotOpen = !db.settings.tarotOpen;
       await sb.from("dco_settings").update({ tarot_open: db.settings.tarotOpen, updated_at: new Date().toISOString() }).eq("id", 1);
@@ -1227,6 +1257,12 @@
     const topic = db.dailyTopics.find((x) => x.day === state.editTopicDay) || db.dailyTopics[0];
     body.innerHTML = `
       <div class="stack">
+        <section class="card card-sage">
+          <div class="between">
+            <div><strong>${db.settings.meditationsOpen ? esc(t("medOpenBtn")) : esc(t("medClosedBtn"))}</strong><div style="font-size:12px;color:var(--ink-soft);">${lang === "ml" ? "എല്ലാം റെഡിയാകുമ്പോൾ തുറക്കുക" : "Keep closed while preparing, open with one tap"}</div></div>
+            <button class="switch-btn ${db.settings.meditationsOpen ? "on" : ""}" id="lib-med-switch">${db.settings.meditationsOpen ? `✓ ${t("unlocked")}` : `🔒 ${t("locked")}`}</button>
+          </div>
+        </section>
         <section class="card card-gold">
           <h2 style="font-size:1.35rem;margin-bottom:6px;">${esc(t("editTopicTitle"))}</h2>
           <select id="edit-topic-day" class="field-select">
@@ -1268,6 +1304,12 @@
       </div>
     `;
 
+    document.getElementById("lib-med-switch").addEventListener("click", async () => {
+      db.settings.meditationsOpen = !db.settings.meditationsOpen;
+      await sb.from("dco_settings").update({ meditations_open: db.settings.meditationsOpen, updated_at: new Date().toISOString() }).eq("id", 1);
+      toast(db.settings.meditationsOpen ? "Meditations opened live ✓" : "Meditations closed live 🔒");
+      renderHostLibrary(body);
+    });
     document.getElementById("edit-topic-day").addEventListener("change", (e) => { state.editTopicDay = Number(e.target.value); renderHostLibrary(body); });
     document.getElementById("topic-edit-form").addEventListener("submit", async (e) => {
       e.preventDefault();

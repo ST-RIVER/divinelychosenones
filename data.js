@@ -41,6 +41,10 @@ window.I18N = {
     tarotClosedDesc: "Your host will open Weekly Tarot when the next reading is ready.",
     tarotOpenBtn: "Tarot Section: Open",
     tarotClosedBtn: "Tarot Section: Closed",
+    medClosedTitle: "Meditations Are Being Prepared",
+    medClosedDesc: "Your Ho'oponopono meditations are being prepared with love and will open here soon.",
+    medOpenBtn: "Meditations: Open",
+    medClosedBtn: "Meditations: Closed",
     hostTarotHint: "Upload audio, image & write Pile 1, 2, 3 messages.",
     editTopicTitle: "Add / Edit Day Topic & Script",
     uploadAudioLabel: "Upload Audio File (MP3 / M4A / WAV)",
@@ -146,6 +150,10 @@ window.I18N = {
     tarotClosedDesc: "അടുത്ത റീഡിംഗ് തയ്യാറാകുമ്പോൾ ഹോസ്റ്റ് ഇത് തുറക്കും.",
     tarotOpenBtn: "ടാരോട്ട്: തുറന്നിരിക്കുന്നു",
     tarotClosedBtn: "ടാരോട്ട്: അടച്ചിരിക്കുന്നു",
+    medClosedTitle: "ധ്യാനങ്ങൾ തയ്യാറാക്കിക്കൊണ്ടിരിക്കുകയാണ്",
+    medClosedDesc: "നിങ്ങൾക്കായി ധ്യാനങ്ങൾ ഒരുക്കിക്കൊണ്ടിരിക്കുകയാണ്. ഉടൻ തന്നെ ഇവിടെ തുറക്കും.",
+    medOpenBtn: "ധ്യാനങ്ങൾ: തുറന്നിരിക്കുന്നു",
+    medClosedBtn: "ധ്യാനങ്ങൾ: അടച്ചിരിക്കുന്നു",
     hostTarotHint: "ഓഡിയോ, ഫോട്ടോ, പൈൽ 1, 2, 3 സന്ദേശങ്ങൾ ഇവിടെ ചേർക്കാം.",
     uploadAudioLabel: "ഓഡിയോ ഫയൽ അപ്‌ലോഡ് ചെയ്യുക",
     uploadVideoLabel: "വീഡിയോ ഫയൽ അപ്‌ലോഡ് ചെയ്യുക",
@@ -219,7 +227,8 @@ window.DEFAULT_HUB_DATA = {
     hostPasscode: "",
     currentDay: 1,
     unlockedWeeks: [], // Closed until after the first class — Host opens Week 1, 2, 3, 4!
-    tarotOpen: false   // Tarot section currently closed — Host toggles open when ready!
+    tarotOpen: false,  // Tarot section currently closed — Host toggles open when ready!
+    meditationsOpen: false // Meditations preparing — Host toggles open when ready!
   },
 
   members: [
