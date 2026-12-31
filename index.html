@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>divinelychosenones — Daily Meditation &amp; Future Gratitude</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-1" aria-hidden="true"></div>
+  <div class="ambient ambient-2" aria-hidden="true"></div>
+
+  <!-- ========== PRIVATE ACCESS GATE ========== -->
+  <section id="gate-screen" class="gate-screen">
+    <div class="gate-card">
+      <div class="gate-top-lang">
+        <button class="lang-toggle" id="gate-lang-toggle" type="button">EN | മലയാളം</button>
+      </div>
+
+      <div class="gate-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="48" height="48" fill="none">
+          <circle cx="32" cy="32" r="25" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.5"/>
+          <path d="M32 10C35.5 22 42 28.5 54 32C42 35.5 35.5 42 32 54C28.5 42 22 35.5 10 32C22 28.5 28.5 22 32 10Z" stroke="currentColor" stroke-width="1.4" fill="rgba(184,139,74,0.14)"/>
+          <circle cx="32" cy="32" r="3.8" fill="currentColor" opacity="0.8"/>
+        </svg>
+      </div>
+
+      <p class="eyebrow" data-i18n="gateEyebrow">Private Community</p>
+      <h1 class="gate-title">divinelychosenones</h1>
+      <p class="gate-subtitle" data-i18n="gateSubtitle">Simple daily meditation, future gratitude &amp; weekly tarot</p>
+
+      <div class="gate-tabs" role="tablist">
+        <button class="gate-tab active" data-gate-mode="member" type="button" data-i18n="memberEntry">Member</button>
+        <button class="gate-tab" data-gate-mode="host" type="button" data-i18n="hostEntry">Host</button>
+      </div>
+
+      <!-- Member Login -->
+      <form id="member-gate-form" class="gate-form">
+        <label class="field-label" for="member-passcode" data-i18n="passcodeLabel">Community Passcode</label>
+        <input id="member-passcode" type="password" class="field-input" placeholder="Enter passcode" autocomplete="off" required />
+
+        <label class="field-label" data-i18n="selectNameLabel">Choose Your Name</label>
+        <div id="gate-member-chips" class="member-chips"></div>
+
+        <label class="field-label" for="new-member-name" data-i18n="newNameLabel">Or Type New Name</label>
+        <input id="new-member-name" type="text" class="field-input" placeholder="First name" autocomplete="off" />
+
+        <p id="member-gate-error" class="form-error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="enterBtn">Enter</button>
+        <p class="demo-hint"><span data-i18n="previewCode">Passcode</span>: <strong style="color:var(--ink-soft);">Ask your host</strong></p>
+      </form>
+
+      <!-- Host Login -->
+      <form id="host-gate-form" class="gate-form hidden">
+        <label class="field-label" for="host-passcode" data-i18n="hostPassLabel">Host Passcode</label>
+        <input id="host-passcode" type="password" class="field-input" placeholder="Enter host passcode" autocomplete="off" required />
+        <p id="host-gate-error" class="form-error" role="alert"></p>
+        <button type="submit" class="btn btn-gold btn-full" data-i18n="openHostBtn">Open Host Panel</button>
+        <p class="demo-hint" data-i18n="hostOnlyHint">Host access only</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ========== MAIN APP SHELL ========== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Simple Sticky Top Header -->
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <div class="brand-inline">
+          <span class="brand-star" aria-hidden="true">✦</span>
+          <div>
+            <div class="brand-title">divinelychosenones</div>
+            <div class="brand-meta" id="header-meta">Week 1 · Day 3</div>
+          </div>
+        </div>
+
+        <div class="top-bar-actions">
+          <button id="app-lang-toggle" class="lang-toggle" type="button">EN | മലയാളം</button>
+          <button id="account-btn" class="account-pill" type="button" title="Switch account or lock">
+            <span class="avatar-sm" id="header-avatar">A</span>
+            <span class="account-label" id="header-name">Ananya</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Desktop Simple Pill Nav -->
+    <nav class="desktop-nav" id="desktop-nav" aria-label="Primary"></nav>
+
+    <!-- Main Content Container -->
+    <main class="main-wrap">
+      <div class="preview-strip" id="preview-strip" style="background:var(--sage-bg);border-color:var(--sage-border);color:var(--sage-dark);">
+        <span id="sync-status-text">● Live sync connected</span>
+        <button id="close-strip-btn" class="strip-close" type="button" aria-label="Close" style="color:var(--sage-dark);">&times;</button>
+      </div>
+      <div id="view-container"></div>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile navigation"></nav>
+  </div>
+
+  <!-- ========== FLOATING AUDIO PLAYER ========== -->
+  <div id="audio-bar" class="audio-bar hidden" role="region" aria-label="Audio player">
+    <div class="audio-info">
+      <div class="audio-title" id="audio-bar-title">Meditation</div>
+      <div class="audio-sub" id="audio-bar-sub">Preview Audio</div>
+    </div>
+    <div class="audio-controls">
+      <span class="audio-time" id="audio-time">0:00</span>
+      <input type="range" id="audio-progress" min="0" max="100" value="0" aria-label="Progress" />
+      <button id="audio-play-btn" class="audio-btn" type="button" aria-label="Play or pause">❚❚</button>
+      <button id="audio-dl-btn" class="audio-btn secondary" type="button" title="Download">↓</button>
+      <button id="audio-close-btn" class="audio-x" type="button" aria-label="Close">&times;</button>
+    </div>
+  </div>
+
+  <!-- ========== MODAL ========== -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="modal-eyebrow"></p>
+          <h2 class="modal-title" id="modal-title"></h2>
+        </div>
+        <button id="modal-close-btn" class="modal-x" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ========== TOAST ========== -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+  <script src="supabase-client.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
