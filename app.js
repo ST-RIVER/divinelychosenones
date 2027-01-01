@@ -41,17 +41,18 @@
     selectedDay: 1,
     classWeek: 1,
     tarotWeek: 1,
-    medCat: "all",
+    medSection: null,     // null = 4 Section Cards page; 'relationship' | 'health' | 'healing' | 'career-money' = dedicated section page
+    hostMedSection: null, // null = 4 Section Cards inside Host -> Library; id = dedicated section editor page
     hostTab: "weeks",
     hostAttWeek: 1,
     editTopicDay: 1
   };
 
   const MED_CATEGORIES = [
-    { id: "relationship", icon: "♥", key: "catRelationship" },
-    { id: "health", icon: "☀", key: "catHealth" },
-    { id: "healing", icon: "✿", key: "catHealing" },
-    { id: "career-money", icon: "✦", key: "catCareerMoney" }
+    { id: "relationship", icon: "♥", key: "catRelationship", cls: "rel" },
+    { id: "health", icon: "☀", key: "catHealth", cls: "hlt" },
+    { id: "healing", icon: "✿", key: "catHealing", cls: "heal" },
+    { id: "career-money", icon: "✦", key: "catCareerMoney", cls: "car" }
   ];
 
   let player = {
@@ -524,6 +525,8 @@
     document.querySelectorAll("[data-nav]").forEach((b) => {
       b.addEventListener("click", async () => {
         state.view = b.dataset.nav;
+        if (state.view === "med") state.medSection = null;
+        if (state.view === "host") state.hostMedSection = null;
         renderNav(); renderView(); window.scrollTo({ top: 0, behavior: "smooth" });
         refreshFromCloud();
       });
@@ -647,18 +650,15 @@
           ${unlocked && entry.med ? `<span class="badge badge-sage">✓ ${esc(t("medDone"))}</span>` : ""}
         </div>
         <p style="margin:6px 0 12px;font-size:13.5px;color:var(--ink-soft);">${esc(t("dailyMedDesc"))}</p>
-        <div class="stack" style="gap:8px;margin-bottom:12px;">
-          ${db.meditations.map((med) => {
-            const isPlaying = player.activeId === med.id && player.playing;
+        <div class="section-grid" style="margin-bottom:12px;">
+          ${MED_CATEGORIES.map((c) => {
+            const count = db.meditations.filter((x) => (x.category || "healing") === c.id).length;
             return `
-              <div class="med-row ${isPlaying ? "active-playing" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;">
-                <div class="med-row-info"><div class="med-row-title">${esc(pick(med, "titleEn", "titleMl"))}</div><div class="med-row-sub">${esc(pick(med, "subEn", "subMl"))}</div></div>
-                <div class="row" style="gap:6px;">
-                  <button class="btn ${isPlaying ? "btn-gold" : "btn-primary"} btn-sm" data-play-med="${esc(med.id)}">${isPlaying ? `❚❚ ${t("pause")}` : `▶ ${t("listen")}`}</button>
-                  <button class="btn btn-soft btn-sm" data-script-med="${esc(med.id)}">📖 ${esc(t("readScript"))}</button>
-                  <button class="btn btn-soft btn-sm" data-dl-med="${esc(med.id)}" title="${esc(t("download"))}">↓</button>
-                </div>
-              </div>
+              <button type="button" class="section-tile ${c.cls}" data-today-sec="${c.id}">
+                <span class="tile-icon">${c.icon}</span>
+                <span class="tile-title">${esc(t(c.key))}</span>
+                <span class="tile-meta"><span>${esc(medCountLabel(count))}</span><span>${esc(t("openSection"))} →</span></span>
+              </button>
             `;
           }).join("")}
         </div>
@@ -670,7 +670,12 @@
     root.querySelectorAll("[data-wk]").forEach((b) => b.addEventListener("click", () => { state.selectedWeek = Number(b.dataset.wk); state.selectedDay = (state.selectedWeek - 1) * 7 + 1; renderToday(root); }));
     root.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => { state.selectedDay = Number(b.dataset.day); renderToday(root); }));
     const gotoMed = document.getElementById("locked-goto-med");
-    if (gotoMed) gotoMed.addEventListener("click", () => { state.view = "med"; renderNav(); renderView(); });
+    if (gotoMed) gotoMed.addEventListener("click", () => { state.view = "med"; state.medSection = null; renderNav(); renderView(); });
+    root.querySelectorAll("[data-today-sec]").forEach((b) => b.addEventListener("click", () => {
+      state.view = "med";
+      state.medSection = b.dataset.todaySec;
+      renderNav(); renderView(); window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
     bindMedButtons(root);
 
     const gBtn = document.getElementById("toggle-grat-btn");
@@ -727,6 +732,10 @@
     `;
   }
 
+  function medCountLabel(n) {
+    return `${n} ${n === 1 ? t("medCountOne") : t("medCountMany")}`;
+  }
+
   function renderMedLibrary(root) {
     if (!db.settings.meditationsOpen) {
       root.innerHTML = `
@@ -739,32 +748,55 @@
       `;
       return;
     }
-    const activeCats = state.medCat === "all" ? MED_CATEGORIES : MED_CATEGORIES.filter((c) => c.id === state.medCat);
+
+    // Dedicated section page when user taps a section card
+    if (state.medSection) {
+      const cat = MED_CATEGORIES.find((c) => c.id === state.medSection) || MED_CATEGORIES[0];
+      const items = db.meditations.filter((m) => (m.category || "healing") === cat.id);
+      root.innerHTML = `
+        <button class="back-btn" id="med-back-btn" type="button">← ${esc(t("backToSections"))}</button>
+        <div style="margin-bottom:14px;">
+          <p class="eyebrow">Ho'oponopono · ${esc(medCountLabel(items.length))}</p>
+          <h1 style="font-size:1.95rem;">${cat.icon} ${esc(t(cat.key))}</h1>
+        </div>
+        <div class="stack" style="gap:10px;">
+          ${items.length ? items.map(renderMedCardHtml).join("") : `<div class="card" style="padding:24px;text-align:center;color:var(--ink-muted);font-size:14px;">${esc(t("noMedsInCat"))}</div>`}
+        </div>
+      `;
+      document.getElementById("med-back-btn").addEventListener("click", () => {
+        state.medSection = null;
+        renderMedLibrary(root);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      bindMedButtons(root);
+      return;
+    }
+
+    // Main Meditations landing page: 4 clean section cards
     root.innerHTML = `
-      <div style="margin-bottom:8px;">
+      <div style="margin-bottom:10px;">
         <p class="eyebrow">Ho'oponopono</p>
         <h1 style="font-size:1.95rem;">${esc(t("medPageTitle"))}</h1>
-        <p style="margin:4px 0 0;font-size:14px;color:var(--ink-soft);">${esc(t("medPageSub"))}</p>
+        <p style="margin:4px 0 0;font-size:14px;color:var(--ink-soft);">${esc(t("tapSectionHint"))}</p>
       </div>
-      <div class="med-cat-pills">
-        <button class="cat-pill ${state.medCat === "all" ? "active" : ""}" data-med-cat="all">${esc(t("catAll"))}</button>
-        ${MED_CATEGORIES.map((c) => `<button class="cat-pill ${state.medCat === c.id ? "active" : ""}" data-med-cat="${c.id}">${c.icon} ${esc(t(c.key))}</button>`).join("")}
+      <div class="section-grid">
+        ${MED_CATEGORIES.map((c) => {
+          const count = db.meditations.filter((m) => (m.category || "healing") === c.id).length;
+          return `
+            <button type="button" class="section-tile ${c.cls}" data-open-sec="${c.id}">
+              <span class="tile-icon">${c.icon}</span>
+              <span class="tile-title">${esc(t(c.key))}</span>
+              <span class="tile-meta"><span>${esc(medCountLabel(count))}</span><span>${esc(t("openSection"))} →</span></span>
+            </button>
+          `;
+        }).join("")}
       </div>
-      ${activeCats.map((c) => {
-        const items = db.meditations.filter((m) => (m.category || "healing") === c.id);
-        return `
-          <div class="med-section-head">${c.icon} ${esc(t(c.key))} <span class="med-section-count">${items.length}</span></div>
-          <div class="stack" style="gap:10px;margin-bottom:8px;">
-            ${items.length ? items.map(renderMedCardHtml).join("") : `<div class="card" style="padding:14px;color:var(--ink-muted);font-size:13.5px;">${esc(t("noMedsInCat"))}</div>`}
-          </div>
-        `;
-      }).join("")}
     `;
-    root.querySelectorAll("[data-med-cat]").forEach((b) => b.addEventListener("click", () => {
-      state.medCat = b.dataset.medCat;
+    root.querySelectorAll("[data-open-sec]").forEach((b) => b.addEventListener("click", () => {
+      state.medSection = b.dataset.openSec;
       renderMedLibrary(root);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }));
-    bindMedButtons(root);
   }
 
   // ====== VIEW 3: CLASSES & VIDEOS ======
@@ -1280,6 +1312,56 @@
   }
 
   function renderHostLibrary(body) {
+    // Dedicated Host Section Page (add/upload/move/delete multiple meditations inside one section)
+    if (state.hostMedSection) {
+      const cat = MED_CATEGORIES.find((c) => c.id === state.hostMedSection) || MED_CATEGORIES[0];
+      const items = db.meditations.filter((m) => (m.category || "healing") === cat.id);
+      body.innerHTML = `
+        <button class="back-btn" id="host-med-back-btn" type="button">← ${esc(t("backToSections"))}</button>
+        <section class="card" style="margin-bottom:14px;">
+          <div class="between" style="margin-bottom:8px;">
+            <h2 style="font-size:1.4rem;">${cat.icon} ${esc(t(cat.key))}</h2>
+            <span class="badge badge-sage">${esc(medCountLabel(items.length))}</span>
+          </div>
+          <div class="stack" style="gap:8px;">
+            ${items.length ? items.map((med) => `
+              <div style="padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;">
+                <div class="between" style="font-size:13.5px;gap:8px;">
+                  <strong>${esc(pick(med, "titleEn", "titleMl"))}</strong>
+                  <div class="row" style="gap:6px;">
+                    <span class="badge ${med.audioUrl ? "badge-sage" : ""}">${med.audioUrl ? "Audio ✓" : "Preview"}</span>
+                    <button type="button" class="text-btn" data-del-med="${esc(med.id)}" style="color:var(--rose);font-weight:600;">${esc(t("deleteBtn"))}</button>
+                  </div>
+                </div>
+                <div class="row" style="margin-top:7px;">
+                  <select class="field-select" style="width:auto;padding:5px 10px;font-size:12.5px;" data-cat-change="${esc(med.id)}" aria-label="${esc(t("medCategoryLabel"))}">
+                    ${MED_CATEGORIES.map((opt) => `<option value="${opt.id}" ${(med.category || "healing") === opt.id ? "selected" : ""}>${opt.icon} ${esc(t(opt.key))}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="upload-box" style="margin-top:6px;"><span>♪ ${esc(t("uploadAudioLabel"))}</span><input type="file" accept="audio/*" data-med-upload="${esc(med.id)}" /></div>
+              </div>
+            `).join("") : `<p style="margin:4px 0;font-size:13px;color:var(--ink-muted);">${esc(t("noMedsInCat"))}</p>`}
+          </div>
+        </section>
+
+        <section class="card card-gold">
+          <h3 style="font-size:1.25rem;margin-bottom:8px;">+ ${esc(t("addToSectionPrefix"))} ${cat.icon} ${esc(t(cat.key))}</h3>
+          <form id="hm-form">
+            <input type="hidden" id="hm-cat" value="${cat.id}" />
+            <div class="form-2"><input id="hm-en" class="field-input" placeholder="Title (EN)" required /><input id="hm-ml" class="field-input" placeholder="പേര് (മലയാളം)" /></div>
+            <div class="upload-box"><strong>♪ ${esc(t("uploadAudioLabel"))}</strong><input id="hm-file" type="file" accept="audio/*" /></div>
+            <textarea id="hm-sen" class="field-textarea" style="min-height:54px;margin-top:8px;" placeholder="Read Script (EN, optional)"></textarea>
+            <textarea id="hm-sml" class="field-textarea" style="min-height:54px;margin-top:6px;" placeholder="വായനാ സ്ക്രിപ്റ്റ് (ML, optional)"></textarea>
+            <button type="submit" id="hm-submit-btn" class="btn btn-gold btn-sm" style="margin-top:10px;">+ ${esc(t("addMedTitle"))}</button>
+          </form>
+        </section>
+      `;
+
+      document.getElementById("host-med-back-btn").addEventListener("click", () => { state.hostMedSection = null; renderHostLibrary(body); });
+      bindHostMedControls(body);
+      return;
+    }
+
     const topic = db.dailyTopics.find((x) => x.day === state.editTopicDay) || db.dailyTopics[0];
     body.innerHTML = `
       <div class="stack">
@@ -1289,6 +1371,24 @@
             <button class="switch-btn ${db.settings.meditationsOpen ? "on" : ""}" id="lib-med-switch">${db.settings.meditationsOpen ? `✓ ${t("unlocked")}` : `🔒 ${t("locked")}`}</button>
           </div>
         </section>
+
+        <section class="card">
+          <h2 style="font-size:1.35rem;margin-bottom:4px;">Meditations (${db.meditations.length})</h2>
+          <p style="margin:0 0 8px;font-size:13px;color:var(--ink-soft);">Tap a section to add multiple meditations, upload audio, move, or delete.</p>
+          <div class="section-grid">
+            ${MED_CATEGORIES.map((c) => {
+              const count = db.meditations.filter((m) => (m.category || "healing") === c.id).length;
+              return `
+                <button type="button" class="section-tile ${c.cls}" data-host-open-sec="${c.id}">
+                  <span class="tile-icon">${c.icon}</span>
+                  <span class="tile-title">${esc(t(c.key))}</span>
+                  <span class="tile-meta"><span>${esc(medCountLabel(count))}</span><span>Manage →</span></span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </section>
+
         <section class="card card-gold">
           <h2 style="font-size:1.35rem;margin-bottom:6px;">${esc(t("editTopicTitle"))}</h2>
           <select id="edit-topic-day" class="field-select">
@@ -1306,51 +1406,6 @@
             <button type="submit" class="btn btn-primary btn-sm" style="margin-top:10px;">Save Day ${topic.day}</button>
           </form>
         </section>
-
-        <section class="card">
-          <h2 style="font-size:1.35rem;margin-bottom:4px;">Meditations by Section (${db.meditations.length})</h2>
-          <p style="margin:0 0 12px;font-size:13px;color:var(--ink-soft);">Organize into Relationship, Health, Healing, or Career / Money. Upload audio or delete anytime.</p>
-
-          ${MED_CATEGORIES.map((c) => {
-            const items = db.meditations.filter((m) => (m.category || "healing") === c.id);
-            return `
-              <div class="med-section-head" style="font-size:1.12rem;">${c.icon} ${esc(t(c.key))} <span class="med-section-count">${items.length}</span></div>
-              <div class="stack" style="gap:8px;margin-bottom:10px;">
-                ${items.length ? items.map((med) => `
-                  <div style="padding:11px 12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;">
-                    <div class="between" style="font-size:13.5px;gap:8px;">
-                      <strong>${esc(pick(med, "titleEn", "titleMl"))}</strong>
-                      <div class="row" style="gap:6px;">
-                        <span class="badge ${med.audioUrl ? "badge-sage" : ""}">${med.audioUrl ? "Audio ✓" : "Preview"}</span>
-                        <button type="button" class="text-btn" data-del-med="${esc(med.id)}" style="color:var(--rose);font-weight:600;">${esc(t("deleteBtn"))}</button>
-                      </div>
-                    </div>
-                    <div class="row" style="margin-top:7px;justify-content:space-between;">
-                      <select class="field-select" style="width:auto;padding:5px 10px;font-size:12.5px;" data-cat-change="${esc(med.id)}" aria-label="${esc(t("medCategoryLabel"))}">
-                        ${MED_CATEGORIES.map((opt) => `<option value="${opt.id}" ${(med.category || "healing") === opt.id ? "selected" : ""}>${opt.icon} ${esc(t(opt.key))}</option>`).join("")}
-                      </select>
-                    </div>
-                    <div class="upload-box" style="margin-top:6px;"><span>♪ ${esc(t("uploadAudioLabel"))}</span><input type="file" accept="audio/*" data-med-upload="${esc(med.id)}" /></div>
-                  </div>
-                `).join("") : `<div style="font-size:12.5px;color:var(--ink-muted);padding:4px 2px;">${esc(t("noMedsInCat"))}</div>`}
-              </div>
-            `;
-          }).join("")}
-
-          <div class="divider"></div>
-          <h3 style="font-size:1.2rem;margin-bottom:6px;">${esc(t("addMedTitle"))}</h3>
-          <form id="hm-form">
-            <label class="field-label">${esc(t("medCategoryLabel"))}</label>
-            <select id="hm-cat" class="field-select" style="margin-bottom:8px;">
-              ${MED_CATEGORIES.map((c) => `<option value="${c.id}">${c.icon} ${esc(t(c.key))}</option>`).join("")}
-            </select>
-            <div class="form-2"><input id="hm-en" class="field-input" placeholder="Title (EN)" required /><input id="hm-ml" class="field-input" placeholder="പേര് (മലയാളം)" /></div>
-            <div class="upload-box"><strong>♪ ${esc(t("uploadAudioLabel"))}</strong><input id="hm-file" type="file" accept="audio/*" /></div>
-            <textarea id="hm-sen" class="field-textarea" style="min-height:54px;margin-top:8px;" placeholder="Read Script (EN, optional)"></textarea>
-            <textarea id="hm-sml" class="field-textarea" style="min-height:54px;margin-top:6px;" placeholder="വായനാ സ്ക്രിപ്റ്റ് (ML, optional)"></textarea>
-            <button type="submit" id="hm-submit-btn" class="btn btn-gold btn-sm" style="margin-top:10px;">+ ${esc(t("addMedTitle"))}</button>
-          </form>
-        </section>
       </div>
     `;
 
@@ -1360,6 +1415,10 @@
       toast(db.settings.meditationsOpen ? "Meditations opened live ✓" : "Meditations closed live 🔒");
       renderHostLibrary(body);
     });
+    body.querySelectorAll("[data-host-open-sec]").forEach((b) => b.addEventListener("click", () => {
+      state.hostMedSection = b.dataset.hostOpenSec;
+      renderHostLibrary(body);
+    }));
     document.getElementById("edit-topic-day").addEventListener("change", (e) => { state.editTopicDay = Number(e.target.value); renderHostLibrary(body); });
     document.getElementById("topic-edit-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1375,6 +1434,9 @@
       if (error) { toast(error.message); return; }
       await refreshFromCloud(); toast(`Day ${topic.day} saved live for everyone ✓`);
     });
+  }
+
+  function bindHostMedControls(body) {
     body.querySelectorAll("[data-del-med]").forEach((btn) => btn.addEventListener("click", async () => {
       if (!window.confirm(t("confirmDeleteMed"))) return;
       const id = btn.dataset.delMed;
@@ -1387,7 +1449,7 @@
       const cat = sel.value;
       const { error } = await sb.from("dco_meditations").update({ category: cat }).eq("id", id);
       if (error) { toast(error.message); return; }
-      await refreshFromCloud(); toast("Section updated ✓"); renderHostLibrary(body);
+      await refreshFromCloud(); toast("Moved to new section ✓"); renderHostLibrary(body);
     }));
     body.querySelectorAll("[data-med-upload]").forEach((inp) => inp.addEventListener("change", async (e) => {
       const f = e.target.files[0]; if (!f) return;
@@ -1421,7 +1483,7 @@
         if (error) throw error;
         await refreshFromCloud(); toast("Meditation added live ✓"); renderHostLibrary(body);
       } catch (err) {
-        toast(err.message || "Failed."); btn.disabled = false; btn.textContent = "+ Add Meditation";
+        toast(err.message || "Failed."); btn.disabled = false; btn.textContent = `+ ${t("addMedTitle")}`;
       }
     });
   }
