@@ -272,10 +272,11 @@ window.DEFAULT_HUB_DATA = {
     { id: "m_aparna_r", name: "Aparna Rajan", days: {}, pickedPiles: {} },
     { id: "m_aparna_p", name: "Aparna Parameshwaran", days: {}, pickedPiles: {} },
     { id: "m_geethu", name: "Geethu", days: {}, pickedPiles: {} },
-    { id: "m_lakshmi", name: "Lakshmi", days: {}, pickedPiles: {} },
+    { id: "m_lakshmi", name: "Lekshmi", days: {}, pickedPiles: {} },
     { id: "m_pournya", name: "Pournya", days: {}, pickedPiles: {} },
     { id: "m_stini", name: "Stini", days: {}, pickedPiles: {} },
-    { id: "m_manju", name: "Manju", days: {}, pickedPiles: {} }
+    { id: "m_manju", name: "Manju", days: {}, pickedPiles: {} },
+    { id: "m_lakshmi_sreekumar", name: "Lakshmi Sreekumar", days: {}, pickedPiles: {} }
   ],
 
   // Fixed Ho'oponopono Meditation Library (Listen, Download, OR Read Script EN/ML)
